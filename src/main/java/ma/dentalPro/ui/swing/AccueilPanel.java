@@ -7,7 +7,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
@@ -26,7 +25,6 @@ import ma.dentalPro.config.ApplicationContext;
 import ma.dentalPro.domain.Patient;
 import ma.dentalPro.domain.Rdv;
 import ma.dentalPro.domain.Role;
-import ma.dentalPro.domain.StatutRdv;
 import ma.dentalPro.domain.Utilisateur;
 import ma.dentalPro.service.api.DashboardService;
 import ma.dentalPro.service.api.PatientService;
@@ -177,23 +175,14 @@ public class AccueilPanel extends JPanel {
 
     // Pastilles d'alerte ; null s'il n'y a rien à signaler
     private JPanel creerAlertes(DashboardService.Synthese s) {
-        long aConfirmerAujourdhui = s.rdvsDuJour().stream()
-                .filter(r -> r.getStatut() == StatutRdv.EN_ATTENTE)
-                .filter(r -> !r.getDateHeure().isBefore(LocalDateTime.now()))
-                .count();
-        long nonConfirmesPasses = s.rdvsDuJour().stream()
-                .filter(r -> r.getStatut() == StatutRdv.EN_ATTENTE)
-                .filter(r -> r.getDateHeure().isBefore(LocalDateTime.now()))
-                .count();
-
         JPanel ligne = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         ligne.setOpaque(false);
-        if (aConfirmerAujourdhui > 0) {
-            ligne.add(new BadgePanel(aConfirmerAujourdhui + " rendez-vous à confirmer aujourd'hui",
+        if (s.aConfirmerCeJour() > 0) {
+            ligne.add(new BadgePanel(s.aConfirmerCeJour() + " rendez-vous à confirmer aujourd'hui",
                     Couleurs.MENTHE, Couleurs.ATTENTE, null));
         }
-        if (nonConfirmesPasses > 0) {
-            ligne.add(new BadgePanel(nonConfirmesPasses + " rendez-vous passé(s) resté(s) en attente",
+        if (s.enAttentePasses() > 0) {
+            ligne.add(new BadgePanel(s.enAttentePasses() + " rendez-vous passé(s) resté(s) en attente",
                     Couleurs.MENTHE, Couleurs.TEXTE_ERREUR, null));
         }
         return ligne.getComponentCount() == 0 ? null : ligne;
@@ -218,7 +207,16 @@ public class AccueilPanel extends JPanel {
 
     private void choisirJour(LocalDate jour) {
         jourChoisi = jour;
-        remplirListe();
+        try {
+            remplirListe();
+        } catch (RuntimeException e) {
+            zoneListe.removeAll();
+            JLabel erreur = new JLabel("Erreur technique : " + e.getMessage());
+            erreur.setForeground(Couleurs.TEXTE_ERREUR);
+            zoneListe.add(erreur, BorderLayout.NORTH);
+            zoneListe.revalidate();
+            zoneListe.repaint();
+        }
     }
 
     // Les rendez-vous du jour choisi

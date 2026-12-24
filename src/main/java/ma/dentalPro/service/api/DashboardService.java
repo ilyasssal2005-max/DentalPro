@@ -17,8 +17,10 @@ public interface DashboardService {
     record Synthese(
             List<Rdv> rdvsDuJour,        // tous les rendez-vous du jour, annulés compris
             int rdvDuJour,               // ceux qui ne sont pas annulés
-            int aConfirmer,              // en attente, sur les 7 jours à partir de « jour »
+            int aConfirmer,              // en attente et pas encore passés, sur 7 jours à partir de « jour »
             Rdv prochainRdv,             // le prochain rendez-vous du jour (ou null)
-            int inscriptionsEnAttente    // demandes de compte à valider (pour l'administrateur)
+            int inscriptionsEnAttente,   // demandes de compte à valider (pour l'administrateur)
+            int aConfirmerCeJour,        // alerte : en attente ce jour, pas encore passés
+            int enAttentePasses          // alerte : restés en attente ce jour, heure dépassée
     ) {}
 }
